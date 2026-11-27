@@ -23,6 +23,9 @@
           <button class="nav-link" data-tab="produtos">
             <span>▤</span> Produtos
           </button>
+          <button class="nav-link" data-tab="estoque">
+            <span>⚠</span> Estoque baixo <b class="nav-badge" id="low-badge">0</b>
+          </button>
           <button class="nav-link" data-tab="movimentacoes">
             <span>⇅</span> Movimentações
           </button>
@@ -58,6 +61,9 @@
               </p>
             </div>
             <div class="hero-actions">
+              <button class="button ghost hidden" id="catalog-btn" data-open-tab="produtos">
+                Ver catálogo completo
+              </button>
               <button
                 class="button ghost"
                 id="reset-btn"
@@ -175,6 +181,78 @@
               </div>
             </div>
           </section>
+          <section class="tab-content hidden" id="tab-estoque">
+            <div class="stat-grid low-stats">
+              <div class="stat-card">
+                <div class="stat-heading">
+                  Produtos com estoque baixo <span class="stat-icon warn">⚠</span>
+                </div>
+                <div class="stat-number warn-number" id="low-count">-</div>
+                <div class="stat-caption">Precisam de reposição</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-heading">
+                  Categorias afetadas <span class="stat-icon">▦</span>
+                </div>
+                <div class="stat-number" id="low-categories">-</div>
+                <div class="stat-caption" id="low-categories-list"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head spaced">
+                <div>
+                  <h2>Produtos que precisam de reposição</h2>
+                  <p id="low-summary"></p>
+                </div>
+                <button class="button ghost compact" id="low-export-btn">
+                  ⇩ Exportar CSV
+                </button>
+              </div>
+              <div class="filters">
+                <label class="searchbox"
+                  ><span>⌕</span
+                  ><input
+                    id="low-search"
+                    type="search"
+                    placeholder="Buscar produto ou código"
+                    aria-label="Buscar produto ou código" /></label
+                ><select id="low-category" aria-label="Filtrar categoria">
+                  <option value="">Todas as categorias</option>
+                  <option value="Informática">Informática</option>
+                  <option value="Escritório">Escritório</option>
+                  <option value="Acessórios">Acessórios</option>
+                </select
+                ><select id="low-sort" aria-label="Ordenar" class="push-right">
+                  <option value="stock">Menor quantidade em estoque</option>
+                  <option value="name">Nome do produto</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Produto</th>
+                      <th>Categoria</th>
+                      <th>Em estoque</th>
+                      <th>Mínimo</th>
+                      <th>Valor unitário</th>
+                      <th>Situação</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="low-table"></tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span id="low-table-summary"></span
+                ><span id="low-sort-label">Ordenado pelo menor estoque</span>
+              </div>
+            </div>
+            <div class="note">
+              <strong>Como repor o estoque</strong><br />
+              Use “Registrar entrada” no produto para atualizar a quantidade disponível.
+            </div>
+          </section>
           <section class="tab-content hidden" id="tab-movimentacoes">
             <div class="panel">
               <div class="panel-head">
@@ -283,6 +361,13 @@
           ><label
             >Quantidade<input
               id="input-stock"
+              type="number"
+              step="1"
+              min="0"
+              required /></label
+          ><label
+            >Estoque mínimo<input
+              id="input-min"
               type="number"
               step="1"
               min="0"

@@ -147,6 +147,11 @@
         "Visão geral do estoque",
         "Acompanhe os produtos, o saldo disponível e as últimas movimentações.",
       ],
+      estoque: [
+        "Estoque baixo",
+        "Estoque baixo",
+        "Acompanhe os produtos com poucas unidades e organize a reposição do estoque.",
+      ],
       produtos: [
         "Produtos",
         "Catálogo de produtos",
@@ -167,14 +172,20 @@
     $("crumb").textContent = crumb;
     $("page-title").textContent = title;
     $("page-description").textContent = desc;
+    $("catalog-btn").classList.toggle("hidden", name !== "estoque");
+    $("reset-btn").classList.toggle("hidden", name === "estoque");
+    $("add-btn").classList.toggle("hidden", name === "estoque");
     render();
   }
+  // Produtos salvos antes do campo "mínimo" usam o limite antigo (5).
+  const minOf = (p) => p.min ?? 5;
+  const isLow = (p) => !p.inactive && p.stock < minOf(p);
   const status = (p) =>
     p.inactive
       ? ["Inativo", "zero"]
       : p.stock === 0
       ? ["Sem estoque", "zero"]
-      : p.stock < 5
+      : p.stock < minOf(p)
         ? ["Estoque baixo", "low"]
         : ["Disponível", "good"];
   function render() {
@@ -186,10 +197,10 @@
       data.products.reduce((sum, p) => sum + p.price, 0),
     );
     $("metric-alerts").textContent = number(
-      data.products.filter((p) => p.stock < 5).length,
+      data.products.filter(isLow).length,
     );
     const low = data.products
-      .filter((p) => p.stock < 5)
+      .filter(isLow)
       .sort((a, b) => a.stock - b.stock);
     $("low-stock-list").innerHTML = low.length
       ? low
@@ -209,7 +220,50 @@
           .join("")
       : '<div class="empty">Ainda não há movimentações registradas.</div>';
     renderProducts();
+    renderLowStock();
     renderMovements();
+  }
+  const allLow = () => data.products.filter(isLow);
+  function filteredLow() {
+    const query = $("low-search").value.trim().toLowerCase();
+    const cat = $("low-category").value;
+    const byName = $("low-sort").value === "name";
+    return allLow()
+      .filter(
+        (p) =>
+          (!cat || p.category === cat) &&
+          (!query ||
+            p.name.toLowerCase().includes(query) ||
+            p.sku.toLowerCase().includes(query)),
+      )
+      .sort((a, b) =>
+        byName ? a.name.localeCompare(b.name, "pt-BR") : a.stock - b.stock,
+      );
+  }
+  function renderLowStock() {
+    const all = allLow();
+    const cats = [...new Set(all.map((p) => p.category))];
+    $("low-badge").textContent = number(all.length);
+    $("low-count").textContent = number(all.length);
+    $("low-categories").textContent = number(cats.length);
+    $("low-categories-list").textContent = cats.length
+      ? new Intl.ListFormat("pt-BR").format(cats)
+      : "Nenhuma categoria";
+    $("low-summary").textContent =
+      `${number(all.length)} produto(s) sinalizado(s) como estoque baixo no catálogo.`;
+    const rows = filteredLow();
+    $("low-table-summary").textContent =
+      `Exibindo ${rows.length} de ${all.length} produto(s)`;
+    $("low-sort-label").textContent =
+      $("low-sort").value === "name" ? "Ordenado pelo nome" : "Ordenado pelo menor estoque";
+    $("low-table").innerHTML = rows.length
+      ? rows
+          .map((p) => {
+            const [s, c] = status(p);
+            return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td class="stock-low">${number(p.stock)} unidade(s)</td><td>${number(minOf(p))} unidade(s)</td><td>${money(p.price)}</td><td><span class="state-badge ${c}">${s}</span></td><td><button type="button" class="entry-btn" data-entry="${p.id}">+ Registrar entrada</button></td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="7" style="text-align:center;padding:35px">Nenhum produto com estoque baixo.</td></tr>';
   }
   function filtered() {
     const query = $("search-input").value.trim().toUpperCase();
@@ -256,6 +310,7 @@
     $("input-category").value = p?.category ?? "Informática";
     $("input-price").value = p?.price ?? "";
     $("input-stock").value = p?.stock ?? "";
+    $("input-min").value = p ? minOf(p) : 5;
     $("product-dialog").showModal();
   }
   function saveProduct(event) {
@@ -265,8 +320,12 @@
       sku = $("input-sku").value.trim(),
       category = $("input-category").value,
       price = Number($("input-price").value),
-      stock = Number($("input-stock").value);
+      stock = Number($("input-stock").value),
+      min = Number($("input-min").value);
     if (
+      !Number.isInteger(min) ||
+      min < 0 ||
+
       !name ||
       !sku ||
       !Number.isFinite(price) ||
@@ -283,6 +342,7 @@
         p.sku = sku;
         p.category = category;
         p.stock = stock;
+        p.min = min;
       }
     } else {
       data.products.push({
@@ -292,6 +352,7 @@
         category,
         price,
         stock,
+        min,
       });
     }
     persist();
@@ -315,18 +376,23 @@
     render();
     notify(inactive ? "Produto inativado." : "Produto reativado.");
   }
-  function openMovement() {
+  function openMovement(productId, type) {
     if (!data.products.length) {
       notify("Cadastre um produto antes de movimentar.");
       return;
     }
     $("movement-form").reset();
+    // Vindo de "Registrar entrada": produto e tipo ficam travados.
+    $("move-product").disabled = $("move-type").disabled = Boolean(productId);
     $("move-product").innerHTML = data.products
+      .filter((p) => !productId || p.id === productId)
       .map(
         (p) =>
           `<option value="${p.id}">${escape(p.name)} · ${escape(p.sku)}</option>`,
       )
       .join("");
+    if (productId) $("move-product").value = productId;
+    if (type) $("move-type").value = type;
     $("movement-dialog").showModal();
   }
   function saveMovement(event) {
@@ -372,14 +438,29 @@
     notify("Movimentação registrada com sucesso.");
   }
   function exportCsv() {
-    const header = ["Código", "Nome", "Categoria", "Preço", "Estoque"];
-    const lines = filtered().map((p) => [
-      p.sku,
-      p.name,
-      p.category,
-      p.price,
-      p.stock,
-    ]);
+    downloadCsv(
+      "stocklab-produtos.csv",
+      ["Código", "Nome", "Categoria", "Preço", "Estoque"],
+      filtered().map((p) => [p.sku, p.name, p.category, p.price, p.stock]),
+    );
+  }
+  function exportLowCsv() {
+    downloadCsv(
+      "stocklab-estoque-baixo.csv",
+      ["Código", "Nome", "Categoria", "Estoque", "Mínimo", "Faltam", "Preço", "Situação"],
+      filteredLow().map((p) => [
+        p.sku,
+        p.name,
+        p.category,
+        p.stock,
+        minOf(p),
+        minOf(p) - p.stock,
+        p.price,
+        status(p)[0],
+      ]),
+    );
+  }
+  function downloadCsv(filename, header, lines) {
     const csv = [header, ...lines]
       .map((a) =>
         a
@@ -391,7 +472,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "stocklab-produtos.csv";
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 500);
     notify("Exportação concluída.");
@@ -423,7 +504,15 @@
   });
   $("search-input").addEventListener("input", renderProducts);
   $("category-filter").addEventListener("change", renderProducts);
-  $("move-btn").addEventListener("click", openMovement);
+  $("move-btn").addEventListener("click", () => openMovement());
+  $("low-table").addEventListener("click", (e) => {
+    const entry = e.target.closest("[data-entry]");
+    if (entry) openMovement(Number(entry.dataset.entry), "entrada");
+  });
+  $("low-search").addEventListener("input", renderLowStock);
+  $("low-category").addEventListener("change", renderLowStock);
+  $("low-sort").addEventListener("change", renderLowStock);
+  $("low-export-btn").addEventListener("click", exportLowCsv);
   $("movement-form").addEventListener("submit", saveMovement);
   $("export-btn").addEventListener("click", exportCsv);
   $("reset-btn").addEventListener("click", () => {
