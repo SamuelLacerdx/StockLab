@@ -170,7 +170,9 @@
     render();
   }
   const status = (p) =>
-    p.stock === 0
+    p.inactive
+      ? ["Inativo", "zero"]
+      : p.stock === 0
       ? ["Sem estoque", "zero"]
       : p.stock < 5
         ? ["Estoque baixo", "low"]
@@ -226,7 +228,7 @@
       ? products
           .map((p) => {
             const [s, c] = status(p);
-            return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td><div class="table-actions"><button type="button" data-edit="${p.id}">Editar</button><button type="button" class="danger" data-remove="${p.id}">Excluir</button></div></td></tr>`;
+            return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td><div class="table-actions"><button type="button" data-edit="${p.id}">Editar</button>${p.inactive ? `<button type="button" class="success" data-reactivate="${p.id}">Reativar</button>` : `<button type="button" class="danger" data-remove="${p.id}">Inativar</button>`}</div></td></tr>`;
           })
           .join("")
       : '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>';
@@ -297,11 +299,21 @@
     $("product-dialog").close();
     notify(id ? "Produto atualizado." : "Produto cadastrado.");
   }
-  function removeProduct(id) {
-    data.products = data.products.filter((p) => p.id !== id);
+  let pendingInactivate = null;
+  function askInactivate(id) {
+    const p = data.products.find((x) => x.id === id);
+    if (!p) return;
+    pendingInactivate = id;
+    $("inactivate-name").textContent = p.name;
+    $("inactivate-dialog").showModal();
+  }
+  function setInactive(id, inactive) {
+    const p = data.products.find((x) => x.id === id);
+    if (!p) return;
+    p.inactive = inactive;
     persist();
     render();
-    notify("Produto excluído.");
+    notify(inactive ? "Produto inativado." : "Produto reativado.");
   }
   function openMovement() {
     if (!data.products.length) {
@@ -399,9 +411,15 @@
   $("product-form").addEventListener("submit", saveProduct);
   $("product-table").addEventListener("click", (e) => {
     const edit = e.target.closest("[data-edit]"),
-      remove = e.target.closest("[data-remove]");
+      remove = e.target.closest("[data-remove]"),
+      reactivate = e.target.closest("[data-reactivate]");
     if (edit) openProduct(Number(edit.dataset.edit));
-    if (remove) removeProduct(Number(remove.dataset.remove));
+    if (remove) askInactivate(Number(remove.dataset.remove));
+    if (reactivate) setInactive(Number(reactivate.dataset.reactivate), false);
+  });
+  $("inactivate-confirm").addEventListener("click", () => {
+    setInactive(pendingInactivate, true);
+    $("inactivate-dialog").close();
   });
   $("search-input").addEventListener("input", renderProducts);
   $("category-filter").addEventListener("change", renderProducts);

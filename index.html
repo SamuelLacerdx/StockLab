@@ -352,5 +352,18 @@
         </div>
       </form>
     </dialog>
+    <dialog id="inactivate-dialog" class="dialog confirm-dialog">
+      <div class="dialog-inner">
+        <h2>Tem certeza?</h2>
+        <p>
+          Tem certeza que deseja Inativar <strong id="inactivate-name"></strong>?
+          Essa ação pode ser desfeita futuramente.
+        </p>
+        <div class="confirm-actions">
+          <button type="button" class="button ghost" data-close="inactivate-dialog">Não</button
+          ><button type="button" class="button danger" id="inactivate-confirm">INATIVAR</button>
+        </div>
+      </div>
+    </dialog>
   </body>
 </html>
