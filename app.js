@@ -210,7 +210,7 @@
     renderMovements();
   }
   function filtered() {
-    const query = $("search-input").value.trim();
+    const query = $("search-input").value.trim().toUpperCase();
     const cat = $("category-filter").value;
     return data.products.filter(
       (p) =>
