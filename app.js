@@ -345,6 +345,19 @@
     render();
     $("movement-dialog").close();
     notify("Movimentação registrada com sucesso.");
+    if (type === "saida") p.stock -= quantity;
+    data.movements.push({
+      id: Math.max(0, ...data.movements.map((m) => m.id)) + 1,
+      product: p.name,
+      type,
+      quantity,
+      note,
+      date: new Date().toISOString(),
+    });
+    persist();
+    render();
+    $("movement-dialog").close();
+    notify("Movimentação registrada com sucesso.");
   }
   function exportCsv() {
     const header = ["Código", "Nome", "Categoria", "Preço", "Estoque"];
