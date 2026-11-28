@@ -268,9 +268,11 @@
   function filtered() {
     const query = $("search-input").value.trim().toUpperCase();
     const cat = $("category-filter").value;
+    const situation = $("status-filter").value;
     return data.products.filter(
       (p) =>
         (!cat || p.category === cat) &&
+        (!situation || status(p)[0] === situation) &&
         (!query || p.name.includes(query) || p.sku.includes(query)),
     );
   }
@@ -504,6 +506,7 @@
   });
   $("search-input").addEventListener("input", renderProducts);
   $("category-filter").addEventListener("change", renderProducts);
+  $("status-filter").addEventListener("change", renderProducts);
   $("move-btn").addEventListener("click", () => openMovement());
   $("low-table").addEventListener("click", (e) => {
     const entry = e.target.closest("[data-entry]");
@@ -525,6 +528,7 @@
       persist();
       $("search-input").value = "";
       $("category-filter").value = "";
+      $("status-filter").value = "";
       render();
       notify("Dados da demonstração restaurados.");
     }
