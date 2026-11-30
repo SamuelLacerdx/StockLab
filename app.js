@@ -533,5 +533,32 @@
       notify("Dados da demonstração restaurados.");
     }
   });
+  // shortcut: login só no navegador (sem backend), não protege dados de verdade; trocar por autenticação no servidor quando houver um.
+  const USERS = [{ user: "admin", password: "stocklab" }];
+  const SESSION = "stocklab.session";
+  function showApp(user) {
+    $("login-screen").classList.toggle("hidden", Boolean(user));
+    $("app").classList.toggle("hidden", !user);
+    if (user) $("avatar").textContent = user.slice(0, 2).toUpperCase();
+    else $("login-user").focus();
+  }
+  $("login-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const user = $("login-user").value.trim().toLowerCase();
+    const ok = USERS.some(
+      (u) => u.user === user && u.password === $("login-password").value,
+    );
+    $("login-error").textContent = ok ? "" : "Usuário ou senha inválidos.";
+    if (!ok) return;
+    sessionStorage.setItem(SESSION, user);
+    $("login-form").reset();
+    showApp(user);
+  });
+  $("logout-btn").addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION);
+    showApp(null);
+  });
+  const sessionUser = sessionStorage.getItem(SESSION);
+  showApp(USERS.some((u) => u.user === sessionUser) ? sessionUser : null);
   render();
 })();

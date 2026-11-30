@@ -9,7 +9,27 @@
     <script defer src="app.js"></script>
   </head>
   <body>
-    <div class="layout">
+    <section class="login-screen" id="login-screen">
+      <form class="login-card" id="login-form">
+        <div class="brand">
+          <span class="brand-icon">S<span class="brand-dot">.</span></span>
+          <div><strong>StockLab</strong><small>Gestão simplificada</small></div>
+        </div>
+        <h1>Entrar</h1>
+        <p class="login-text">Informe seu usuário e senha para acessar o painel.</p>
+        <div class="form-grid">
+          <label class="full"
+            >Usuário<input id="login-user" required autocomplete="username" autofocus /></label
+          ><label class="full"
+            >Senha<input id="login-password" type="password" required autocomplete="current-password"
+          /></label>
+        </div>
+        <p class="login-error" id="login-error" role="alert"></p>
+        <button type="submit" class="button primary">Entrar</button>
+        <p class="login-hint">Demonstração: usuário <b>admin</b>, senha <b>stocklab</b></p>
+      </form>
+    </section>
+    <div class="layout hidden" id="app">
       <aside class="sidebar">
         <div class="brand">
           <span class="brand-icon">S<span class="brand-dot">.</span></span>
@@ -47,7 +67,8 @@
           </div>
           <div class="top-right">
             <span class="pill demo">● Demonstração</span
-            ><span class="avatar">SL</span>
+            ><span class="avatar" id="avatar">SL</span
+            ><button class="button ghost compact" id="logout-btn">Sair</button>
           </div>
         </header>
         <main class="main">
