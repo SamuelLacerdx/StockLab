@@ -549,6 +549,8 @@
   } catch {}
   if (!Array.isArray(users) || !users.length)
     users = [{ user: "admin", password: "stocklab", name: "Administrador", email: "" }];
+  // Contas salvas antes do login por e-mail não tinham e-mail.
+  for (const u of users) if (!u.email) u.email = `${u.user}@stocklab.com`;
   const saveUsers = () => {
     try {
       localStorage.setItem(USERS_KEY, JSON.stringify(users));
@@ -566,7 +568,6 @@
     const u = me();
     if (!u) return;
     $("profile-form").reset();
-    $("profile-user").textContent = `Usuário: ${u.user}`;
     $("profile-name").value = u.name || "";
     $("profile-email").value = u.email || "";
     $("avatar").textContent = initials(u.name || u.user);
@@ -576,12 +577,16 @@
     const u = me();
     if (!u) return;
     const name = $("profile-name").value.trim(),
-      email = $("profile-email").value.trim(),
+      email = $("profile-email").value.trim().toLowerCase(),
       current = $("profile-current").value,
       next = $("profile-new").value,
       confirmNext = $("profile-confirm").value;
-    if (!name) {
-      notify("Informe o nome.");
+    if (!name || !email) {
+      notify("Informe o nome e o e-mail.");
+      return;
+    }
+    if (users.some((x) => x !== u && x.email === email)) {
+      notify("Este e-mail já está em uso por outra conta.");
       return;
     }
     const changingPassword = Boolean(current || next || confirmNext);
@@ -615,19 +620,19 @@
     $("login-screen").classList.toggle("hidden", Boolean(user));
     $("app").classList.toggle("hidden", !user);
     if (user) fillProfile();
-    else $("login-user").focus();
+    else $("login-email").focus();
   }
   $("login-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const user = $("login-user").value.trim().toLowerCase();
-    const ok = users.some(
-      (u) => u.user === user && u.password === $("login-password").value,
+    const email = $("login-email").value.trim().toLowerCase();
+    const account = users.find(
+      (u) => u.email === email && u.password === $("login-password").value,
     );
-    $("login-error").textContent = ok ? "" : "Usuário ou senha inválidos.";
-    if (!ok) return;
-    sessionStorage.setItem(SESSION, user);
+    $("login-error").textContent = account ? "" : "E-mail ou senha inválidos.";
+    if (!account) return;
+    sessionStorage.setItem(SESSION, account.user);
     $("login-form").reset();
-    showApp(user);
+    showApp(account.user);
   });
   $("logout-btn").addEventListener("click", () => {
     sessionStorage.removeItem(SESSION);

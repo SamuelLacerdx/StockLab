@@ -23,5 +23,5 @@ Em navegadores que restringem armazenamento local em arquivos, a turma pode
 utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
 
 AVISO
-Software demonstrativo, sem backend; o login (admin / stocklab) e apenas local
+Software demonstrativo, sem backend; o login (admin@stocklab.com / stocklab) e apenas local
 no navegador e nao protege os dados. Nao usar para dados reais.
