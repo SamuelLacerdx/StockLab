@@ -49,6 +49,9 @@
           <button class="nav-link" data-tab="movimentacoes">
             <span>⇅</span> Movimentações
           </button>
+          <button class="nav-link" data-tab="perfil">
+            <span>◉</span> Meu perfil
+          </button>
           <button class="nav-link" data-tab="sobre">
             <span>ⓘ</span> Sobre o sistema
           </button>
@@ -67,7 +70,7 @@
           </div>
           <div class="top-right">
             <span class="pill demo">● Demonstração</span
-            ><span class="avatar" id="avatar">SL</span
+            ><button class="avatar" id="avatar" data-open-tab="perfil" title="Meu perfil" aria-label="Meu perfil">SL</button
             ><button class="button ghost compact" id="logout-btn">Sair</button>
           </div>
         </header>
@@ -305,6 +308,44 @@
                   <tbody id="movement-table"></tbody>
                 </table>
               </div>
+            </div>
+          </section>
+          <section class="tab-content hidden" id="tab-perfil">
+            <div class="panel profile-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Dados da conta</h2>
+                  <p>Atualize seu nome, e-mail e senha de acesso.</p>
+                </div>
+                <span class="tag blue" id="profile-user"></span>
+              </div>
+              <form id="profile-form" class="profile-form">
+                <div class="form-grid">
+                  <label
+                    >Nome<input id="profile-name" required maxlength="60" autocomplete="name" /></label
+                  ><label
+                    >E-mail<input
+                      id="profile-email"
+                      type="email"
+                      maxlength="80"
+                      autocomplete="email"
+                      placeholder="Ex.: voce@empresa.com" /></label
+                  ><label class="full"
+                    >Senha atual<input
+                      id="profile-current"
+                      type="password"
+                      autocomplete="current-password"
+                      placeholder="Obrigatória só para trocar a senha" /></label
+                  ><label
+                    >Nova senha<input id="profile-new" type="password" autocomplete="new-password" /></label
+                  ><label
+                    >Confirmar nova senha<input id="profile-confirm" type="password" autocomplete="new-password"
+                  /></label>
+                </div>
+                <div class="dialog-actions">
+                  <button type="submit" class="button primary">Salvar alterações</button>
+                </div>
+              </form>
             </div>
           </section>
           <section class="tab-content hidden" id="tab-sobre">

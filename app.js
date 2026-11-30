@@ -162,6 +162,11 @@
         "Entradas e saídas",
         "Consulte o histórico de movimentações e registre novas operações.",
       ],
+      perfil: [
+        "Meu perfil",
+        "Configuração de perfil",
+        "Gerencie os dados da sua conta e a senha de acesso.",
+      ],
       sobre: [
         "Sobre o sistema",
         "Conheça o StockLab",
@@ -173,8 +178,10 @@
     $("page-title").textContent = title;
     $("page-description").textContent = desc;
     $("catalog-btn").classList.toggle("hidden", name !== "estoque");
-    $("reset-btn").classList.toggle("hidden", name === "estoque");
-    $("add-btn").classList.toggle("hidden", name === "estoque");
+    const noActions = name === "estoque" || name === "perfil";
+    $("reset-btn").classList.toggle("hidden", noActions);
+    $("add-btn").classList.toggle("hidden", noActions);
+    if (name === "perfil") fillProfile();
     render();
   }
   // Produtos salvos antes do campo "mínimo" usam o limite antigo (5).
@@ -533,19 +540,87 @@
       notify("Dados da demonstração restaurados.");
     }
   });
-  // shortcut: login só no navegador (sem backend), não protege dados de verdade; trocar por autenticação no servidor quando houver um.
-  const USERS = [{ user: "admin", password: "stocklab" }];
+  // shortcut: login e senhas só no navegador (sem backend, senha em texto puro), não protegem dados de verdade; trocar por autenticação no servidor quando houver um.
+  const USERS_KEY = "stocklab.users";
   const SESSION = "stocklab.session";
+  let users;
+  try {
+    users = JSON.parse(localStorage.getItem(USERS_KEY));
+  } catch {}
+  if (!Array.isArray(users) || !users.length)
+    users = [{ user: "admin", password: "stocklab", name: "Administrador", email: "" }];
+  const saveUsers = () => {
+    try {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      return true;
+    } catch {
+      notify("O navegador não conseguiu salvar os dados da conta.");
+      return false;
+    }
+  };
+  let currentUser = null;
+  const me = () => users.find((u) => u.user === currentUser);
+  const initials = (name) =>
+    name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  function fillProfile() {
+    const u = me();
+    if (!u) return;
+    $("profile-form").reset();
+    $("profile-user").textContent = `Usuário: ${u.user}`;
+    $("profile-name").value = u.name || "";
+    $("profile-email").value = u.email || "";
+    $("avatar").textContent = initials(u.name || u.user);
+  }
+  function saveProfile(e) {
+    e.preventDefault();
+    const u = me();
+    if (!u) return;
+    const name = $("profile-name").value.trim(),
+      email = $("profile-email").value.trim(),
+      current = $("profile-current").value,
+      next = $("profile-new").value,
+      confirmNext = $("profile-confirm").value;
+    if (!name) {
+      notify("Informe o nome.");
+      return;
+    }
+    const changingPassword = Boolean(current || next || confirmNext);
+    if (changingPassword) {
+      if (current !== u.password) {
+        notify("Senha atual incorreta.");
+        return;
+      }
+      if (next.length < 6) {
+        notify("A nova senha precisa ter pelo menos 6 caracteres.");
+        return;
+      }
+      if (next !== confirmNext) {
+        notify("A confirmação não confere com a nova senha.");
+        return;
+      }
+    }
+    const before = { ...u };
+    u.name = name;
+    u.email = email;
+    if (changingPassword) u.password = next;
+    if (!saveUsers()) {
+      Object.assign(u, before);
+      return;
+    }
+    fillProfile();
+    notify(changingPassword ? "Perfil e senha atualizados." : "Perfil atualizado.");
+  }
   function showApp(user) {
+    currentUser = user;
     $("login-screen").classList.toggle("hidden", Boolean(user));
     $("app").classList.toggle("hidden", !user);
-    if (user) $("avatar").textContent = user.slice(0, 2).toUpperCase();
+    if (user) fillProfile();
     else $("login-user").focus();
   }
   $("login-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const user = $("login-user").value.trim().toLowerCase();
-    const ok = USERS.some(
+    const ok = users.some(
       (u) => u.user === user && u.password === $("login-password").value,
     );
     $("login-error").textContent = ok ? "" : "Usuário ou senha inválidos.";
@@ -556,9 +631,11 @@
   });
   $("logout-btn").addEventListener("click", () => {
     sessionStorage.removeItem(SESSION);
+    tab("inicio");
     showApp(null);
   });
+  $("profile-form").addEventListener("submit", saveProfile);
   const sessionUser = sessionStorage.getItem(SESSION);
-  showApp(USERS.some((u) => u.user === sessionUser) ? sessionUser : null);
+  showApp(users.some((u) => u.user === sessionUser) ? sessionUser : null);
   render();
 })();
