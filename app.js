@@ -298,7 +298,10 @@
       ? products
           .map((p) => {
             const [s, c] = status(p);
-            return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td><div class="table-actions"><button type="button" data-edit="${p.id}">Editar</button>${p.inactive ? `<button type="button" class="success" data-reactivate="${p.id}">Reativar</button>` : `<button type="button" class="danger" data-remove="${p.id}">Inativar</button>`}</div></td></tr>`;
+            const actions = isAdmin()
+              ? `<div class="table-actions"><button type="button" data-edit="${p.id}">Editar</button>${p.inactive ? `<button type="button" class="success" data-reactivate="${p.id}">Reativar</button>` : `<button type="button" class="danger" data-remove="${p.id}">Inativar</button>`}</div>`
+              : "—";
+            return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td>${actions}</td></tr>`;
           })
           .join("")
       : '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>';
@@ -315,6 +318,7 @@
       : '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>';
   }
   function openProduct(id) {
+    if (id && !isAdmin()) return;
     $("product-form").reset();
     const p = data.products.find((x) => x.id === id);
     $("product-dialog-title").textContent = p
@@ -352,7 +356,7 @@
       return;
     }
     if (id) {
-      const p = data.products.find((x) => x.id === id);
+      const p = isAdmin() && data.products.find((x) => x.id === id);
       if (p) {
         p.name = name;
         p.sku = sku;
@@ -386,7 +390,7 @@
   }
   function setInactive(id, inactive) {
     const p = data.products.find((x) => x.id === id);
-    if (!p) return;
+    if (!p || !isAdmin()) return;
     p.inactive = inactive;
     persist();
     render();
@@ -571,6 +575,7 @@
   };
   let currentUser = null;
   const me = () => users.find((u) => u.user === currentUser);
+  const isAdmin = () => me()?.role === "admin";
   const initials = (name) =>
     name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   function fillProfile() {
@@ -712,7 +717,8 @@
   });
   function showApp(user) {
     currentUser = user;
-    $("nav-funcionarios").classList.toggle("hidden", me()?.role !== "admin");
+    $("nav-funcionarios").classList.toggle("hidden", !isAdmin());
+    render(); // a tabela de produtos muda conforme o perfil de quem entrou
     $("login-screen").classList.toggle("hidden", Boolean(user));
     $("app").classList.toggle("hidden", !user);
     if (user) fillProfile();
