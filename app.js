@@ -136,6 +136,7 @@
     notificationTimer = setTimeout(() => el.classList.remove("visible"), 3500);
   }
   function tab(name) {
+    if (name === "funcionarios" && me()?.role !== "admin") name = "inicio";
     currentTab = name;
     for (const b of document.querySelectorAll(".nav-link"))
       b.classList.toggle("active", b.dataset.tab === name);
@@ -167,6 +168,11 @@
         "Configuração de perfil",
         "Gerencie os dados da sua conta e a senha de acesso.",
       ],
+      funcionarios: [
+        "Funcionários",
+        "Gestão de acesso",
+        "Controle quem pode entrar no sistema e com qual perfil.",
+      ],
       sobre: [
         "Sobre o sistema",
         "Conheça o StockLab",
@@ -178,10 +184,11 @@
     $("page-title").textContent = title;
     $("page-description").textContent = desc;
     $("catalog-btn").classList.toggle("hidden", name !== "estoque");
-    const noActions = name === "estoque" || name === "perfil";
+    const noActions = ["estoque", "perfil", "funcionarios"].includes(name);
     $("reset-btn").classList.toggle("hidden", noActions);
     $("add-btn").classList.toggle("hidden", noActions);
     if (name === "perfil") fillProfile();
+    if (name === "funcionarios") renderEmployees();
     render();
   }
   // Produtos salvos antes do campo "mínimo" usam o limite antigo (5).
@@ -551,6 +558,8 @@
     users = [{ user: "admin", password: "stocklab", name: "Administrador", email: "" }];
   // Contas salvas antes do login por e-mail não tinham e-mail.
   for (const u of users) if (!u.email) u.email = `${u.user}@stocklab.com`;
+  // Contas salvas antes dos perfis: só a conta "admin" vira administradora.
+  for (const u of users) u.role ??= u.user === "admin" ? "admin" : "funcionario";
   const saveUsers = () => {
     try {
       localStorage.setItem(USERS_KEY, JSON.stringify(users));
@@ -615,8 +624,95 @@
     fillProfile();
     notify(changingPassword ? "Perfil e senha atualizados." : "Perfil atualizado.");
   }
+  function renderEmployees() {
+    $("employee-table").innerHTML = users
+      .map((u) => {
+        const self = u.user === currentUser;
+        const toggle = self
+          ? ""
+          : u.blocked
+            ? `<button type="button" class="success" data-unblock="${escape(u.user)}">Liberar</button>`
+            : `<button type="button" class="danger" data-block="${escape(u.user)}">Bloquear</button>`;
+        return `<tr><td><strong>${escape(u.name || u.user)}${self ? " (você)" : ""}</strong><small>${escape(u.email)}</small></td><td>${u.role === "admin" ? "Administrador" : "Funcionário"}</td><td><span class="state-badge ${u.blocked ? "zero" : "good"}">${u.blocked ? "Bloqueado" : "Liberado"}</span></td><td><div class="table-actions"><button type="button" data-employee="${escape(u.user)}">Editar</button>${toggle}</div></td></tr>`;
+      })
+      .join("");
+  }
+  function openEmployee(id) {
+    const u = users.find((x) => x.user === id);
+    $("employee-form").reset();
+    $("employee-dialog-title").textContent = u ? "Editar funcionário" : "Novo funcionário";
+    $("employee-id").value = u?.user ?? "";
+    $("employee-name").value = u?.name ?? "";
+    $("employee-email").value = u?.email ?? "";
+    $("employee-role").value = u?.role ?? "funcionario";
+    // O admin não pode rebaixar a si mesmo: garante que sempre exista um administrador.
+    $("employee-role").disabled = id === currentUser;
+    $("employee-password").required = !u;
+    $("employee-password").placeholder = u ? "Deixe em branco para manter" : "Mín. 6 caracteres";
+    $("employee-dialog").showModal();
+  }
+  function saveEmployee(e) {
+    e.preventDefault();
+    if (me()?.role !== "admin") return;
+    const id = $("employee-id").value,
+      u = users.find((x) => x.user === id),
+      name = $("employee-name").value.trim(),
+      email = $("employee-email").value.trim().toLowerCase(),
+      role = $("employee-role").value,
+      password = $("employee-password").value;
+    if (!name || !email) {
+      notify("Informe o nome e o e-mail.");
+      return;
+    }
+    if (users.some((x) => x !== u && x.email === email)) {
+      notify("Este e-mail já está em uso por outra conta.");
+      return;
+    }
+    if ((!u || password) && password.length < 6) {
+      notify("A senha precisa ter pelo menos 6 caracteres.");
+      return;
+    }
+    const before = u && { ...u };
+    if (u) {
+      Object.assign(u, { name, email });
+      if (id !== currentUser) u.role = role;
+      if (password) u.password = password;
+    } else {
+      users.push({ user: `u${Date.now()}`, name, email, role, password });
+    }
+    if (!saveUsers()) {
+      u ? Object.assign(u, before) : users.pop();
+      return;
+    }
+    if (id === currentUser) fillProfile();
+    renderEmployees();
+    $("employee-dialog").close();
+    notify(u ? "Funcionário atualizado." : "Funcionário cadastrado.");
+  }
+  function setBlocked(id, blocked) {
+    const u = users.find((x) => x.user === id);
+    if (!u || id === currentUser || me()?.role !== "admin") return;
+    u.blocked = blocked;
+    if (!saveUsers()) {
+      u.blocked = !blocked;
+      return;
+    }
+    renderEmployees();
+    notify(blocked ? "Acesso bloqueado." : "Acesso liberado.");
+  }
+  $("employee-add-btn").addEventListener("click", () => openEmployee());
+  $("employee-form").addEventListener("submit", saveEmployee);
+  $("employee-table").addEventListener("click", (e) => {
+    const edit = e.target.closest("[data-employee]"),
+      block = e.target.closest("[data-block]"),
+      unblock = e.target.closest("[data-unblock]");
+    if (edit) openEmployee(edit.dataset.employee);
+    if (block) setBlocked(block.dataset.block, true);
+    if (unblock) setBlocked(unblock.dataset.unblock, false);
+  });
   function showApp(user) {
     currentUser = user;
+    $("nav-funcionarios").classList.toggle("hidden", me()?.role !== "admin");
     $("login-screen").classList.toggle("hidden", Boolean(user));
     $("app").classList.toggle("hidden", !user);
     if (user) fillProfile();
@@ -628,8 +724,12 @@
     const account = users.find(
       (u) => u.email === email && u.password === $("login-password").value,
     );
-    $("login-error").textContent = account ? "" : "E-mail ou senha inválidos.";
-    if (!account) return;
+    $("login-error").textContent = !account
+      ? "E-mail ou senha inválidos."
+      : account.blocked
+        ? "Seu acesso está bloqueado. Fale com o administrador."
+        : "";
+    if (!account || account.blocked) return;
     sessionStorage.setItem(SESSION, account.user);
     $("login-form").reset();
     showApp(account.user);
@@ -641,6 +741,6 @@
   });
   $("profile-form").addEventListener("submit", saveProfile);
   const sessionUser = sessionStorage.getItem(SESSION);
-  showApp(users.some((u) => u.user === sessionUser) ? sessionUser : null);
+  showApp(users.some((u) => u.user === sessionUser && !u.blocked) ? sessionUser : null);
   render();
 })();

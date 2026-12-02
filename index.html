@@ -52,6 +52,9 @@
           <button class="nav-link" data-tab="perfil">
             <span>◉</span> Meu perfil
           </button>
+          <button class="nav-link hidden" data-tab="funcionarios" id="nav-funcionarios">
+            <span>☷</span> Funcionários
+          </button>
           <button class="nav-link" data-tab="sobre">
             <span>ⓘ</span> Sobre o sistema
           </button>
@@ -348,6 +351,32 @@
               </form>
             </div>
           </section>
+          <section class="tab-content hidden" id="tab-funcionarios">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Acesso dos funcionários</h2>
+                  <p>Cadastre contas, defina o perfil e bloqueie ou libere o acesso.</p>
+                </div>
+                <button class="button primary compact" id="employee-add-btn">
+                  ＋ Novo funcionário
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nome</th>
+                      <th>Perfil</th>
+                      <th>Acesso</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="employee-table"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
           <section class="tab-content hidden" id="tab-sobre">
             <div class="panel info-panel">
               <div class="label-overline">SOBRE O STOCKLAB</div>
@@ -502,6 +531,39 @@
           ><button type="submit" class="button primary">
             Registrar movimentação
           </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="employee-dialog" class="dialog">
+      <form id="employee-form" method="dialog" class="dialog-inner">
+        <div class="dialog-top">
+          <div>
+            <span class="label-overline">ACESSO</span>
+            <h2 id="employee-dialog-title">Novo funcionário</h2>
+          </div>
+          <button type="button" class="close-btn" data-close="employee-dialog" aria-label="Fechar">✕</button>
+        </div>
+        <input type="hidden" id="employee-id" />
+        <div class="form-grid">
+          <label class="full"
+            >Nome<input id="employee-name" required maxlength="60" /></label
+          ><label class="full"
+            >E-mail<input id="employee-email" type="email" required maxlength="80" /></label
+          ><label
+            >Perfil<select id="employee-role">
+              <option value="funcionario">Funcionário</option>
+              <option value="admin">Administrador</option>
+            </select></label
+          ><label
+            >Senha<input
+              id="employee-password"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Mín. 6 caracteres" /></label>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="button ghost" data-close="employee-dialog">Cancelar</button
+          ><button type="submit" class="button primary">Salvar funcionário</button>
         </div>
       </form>
     </dialog>
