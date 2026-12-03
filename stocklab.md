@@ -66,15 +66,15 @@ Sistema existente para controle de estoque para uma loja. Roda no navegador e os
 
 ## 4.4. Tratativa do código do produto
 
-**Título:** Aceitar código do produto em minúsculo, convertendo para maiúsculo.
+**Título:** Fazer a busca achar o produto com letras maiúsculas ou minúsculas.
 
-**Contexto e impacto:** Hoje o sistema só aceita o código do produto em letras maiúsculas. Quem digita em minúsculo recebe erro e precisa digitar de novo, o que atrasa o cadastro e a busca.
+**Contexto e impacto:** Hoje a busca diferencia maiúsculas de minúsculas. Os códigos são salvos em maiúsculo (ex.: `ACE-202`), então quem digita `ace-202` não encontra nada. Com o nome acontece o mesmo: `mouse` não acha "Mouse sem fio Pro". A pessoa precisa digitar igualzinho ao cadastro, o que atrasa a consulta. Já no cadastro o código não é padronizado: ele é salvo do jeito que foi digitado.
 
 **Tipo:** Correção.
 
-**Prioridade e motivo:** Média — não impede o uso, mas gera erro e retrabalho em uma tarefa frequente.
+**Prioridade e motivo:** Média — não impede o uso, mas gera retrabalho em uma tarefa frequente.
 
-**Proposta:** Converter automaticamente o código para maiúsculo ao digitar ou salvar, em vez de recusar.
+**Proposta:** Comparar a busca e os dados do produto sempre em minúsculo, para achar o produto pelo nome ou pelo código de qualquer jeito que for digitado. Depois, salvar o código sempre em maiúsculo no cadastro, para manter o padrão.
 
 ## 4.5. Saída de estoque não é subtraída
 
