@@ -280,14 +280,16 @@
       : '<tr><td colspan="7" style="text-align:center;padding:35px">Nenhum produto com estoque baixo.</td></tr>';
   }
   function filtered() {
-    const query = $("search-input").value.trim().toUpperCase();
+    const query = $("search-input").value.trim().toLowerCase();
     const cat = $("category-filter").value;
     const situation = $("status-filter").value;
     return data.products.filter(
       (p) =>
         (!cat || p.category === cat) &&
         (!situation || status(p)[0] === situation) &&
-        (!query || p.name.includes(query) || p.sku.includes(query)),
+        (!query ||
+          p.name.toLowerCase().includes(query) ||
+          p.sku.toLowerCase().includes(query)),
     );
   }
   function renderProducts() {
